@@ -1,0 +1,159 @@
+/* style.css – Interface do editor moderna e responsiva */
+
+:root {
+  --bg-app: #f8fafc;
+  --bg-card: #ffffff;
+  --border-color: #e2e8f0;
+  --border-focus: #6366f1;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --accent-color: #4f46e5; /* Indigo moderno */
+  --accent-hover: #4338ca;
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Container Principal */
+#app {
+  padding: 2rem 1rem;
+}
+
+@media (min-width: 768px) {
+  #app {
+    padding: 3rem 2rem;
+  }
+}
+
+#app h2 {
+  font-weight: 700;
+  font-size: 1.75rem;
+  color: var(--text-main);
+  margin-bottom: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+/* Painel de Edição (Esquerdo) */
+form#form-cabecalho {
+  background: var(--bg-card);
+  padding: 1.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+form#form-cabecalho .form-group {
+  margin-bottom: 1.25rem;
+}
+
+form#form-cabecalho label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+  display: inline-block;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+form#form-cabecalho input,
+form#form-cabecalho textarea,
+form#form-cabecalho select {
+  border: 1px solid var(--border-color);
+  font-size: 0.95rem;
+  border-radius: var(--radius-md);
+  padding: 0.625rem 0.87rem;
+  color: var(--text-main);
+  background-color: var(--bg-card);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  width: 100%;
+}
+
+form#form-cabecalho input:focus,
+form#form-cabecalho textarea:focus,
+form#form-cabecalho select:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+}
+
+/* Lista de Questões no Editor */
+#lista-questoes .list-group-item {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  margin-bottom: 0.75rem;
+  border-radius: var(--radius-md) !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#lista-questoes .list-group-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: #cbd5e1;
+}
+
+#lista-questoes .list-group-item span {
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: 0.925rem;
+}
+
+/* Botões Modernos */
+.btn-primary {
+  background-color: var(--accent-color);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 0.625rem 1.25rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-hover);
+}
+
+/* Área de Pré-visualização Dinâmica (Direita) */
+@media (min-width: 768px) {
+  .col-md-6:last-child {
+    position: sticky;
+    top: 2rem;
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+    padding-right: 0.5rem;
+  }
+}
+
+/* Barra de rolagem minimalista */
+.col-md-6:last-child::-webkit-scrollbar {
+  width: 6px;
+}
+.col-md-6:last-child::-webkit-scrollbar-track {
+  background: transparent;
+}
+.col-md-6:last-child::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+.col-md-6:last-child::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

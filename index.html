@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador Inteligente de Provas</title>
+    <!-- Bootstrap 5 CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/preview.css">
+    <link rel="stylesheet" href="css/print.css" media="print">
+</head>
+
+<body>
+    <div id="app" class="container-fluid">
+        <!-- Área de edição -->
+        <!-- Área de preview -->
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/validadorRegras.js"></script>
+    <script src="js/otimizadorImagem.js"></script>
+    <script src="js/motorCompactacao.js"></script>
+
+    <!-- BANCOS DE DADOS DE TESTE -->
+    <script src="js/dadosTeste.js"></script>
+    <script src="js/provaGrande.js"></script> <!-- ADICIONE ESTA LINHA -->
+
+    <script src="js/ui.js"></script>
+    <script src="js/components/cabecalho.js"></script>
+    <script src="js/components/questaoMultiplaEscolha.js"></script>
+    <script src="js/components/questaoDissertativa.js"></script>
+    <script src="js/components/gabarito.js"></script>
+    <script src="js/components/identificacaoAluno.js"></script>
+    <script src="js/exportadorPDF.js"></script>
+    <script type="module" src="js/app.js"></script>
+</body>
+
+</html>

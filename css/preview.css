@@ -1,0 +1,178 @@
+/* preview.css – Visual realista da prova no editor */
+
+.prova-preview {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.05),
+    0 4px 6px -4px rgba(0, 0, 0, 0.05);
+  padding: 16px; /* Padding menor inicial para mobile */
+  margin: 0 auto 1.5rem auto;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: auto;
+}
+
+/* Ajustes de padding e altura simulada para telas desktop */
+@media (min-width: 768px) {
+  .prova-preview {
+    padding: 30px; /* Margem interna simulando a folha real */
+    min-height: 297mm; /* Proporção de altura A4 */
+  }
+}
+
+.prova-documento {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #1a202c;
+}
+
+/* Cabeçalho Acadêmico */
+.prova-documento .cabecalho {
+  margin-bottom: 16px;
+  border-bottom: 2px solid #000000;
+  padding-bottom: 8px;
+}
+
+.prova-documento .cabecalho h4 {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-weight: bold;
+  font-size: 1.25rem;
+  margin-top: 4px;
+  margin-bottom: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.prova-documento .cabecalho p {
+  margin-bottom: 2px;
+  font-size: 0.9rem;
+}
+
+.prova-documento .cabecalho hr {
+  border-top: 1px solid #000000;
+  opacity: 1;
+  margin: 8px 0;
+}
+
+/* Estruturação em Colunas para Questões */
+.prova-documento .questoes {
+  margin-top: 15px;
+}
+
+/* Mobile first: 1 coluna por padrão */
+.prova-documento .questoes {
+  column-count: 1;
+}
+
+/* Ativa duas colunas no editor apenas se houver largura suficiente na janela */
+@media (min-width: 1200px) {
+  .prova-documento .questoes {
+    column-count: 2 !important;
+    column-gap: 24px !important;
+    column-rule: 1px dashed #cbd5e1 !important;
+  }
+}
+
+/* Caixa isolada (BFC) para evitar bugs de renderização entre as colunas */
+.prova-documento .questao {
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  margin-bottom: 14px !important;
+  padding-bottom: 10px !important;
+  border-bottom: 1px dashed #e2e8f0 !important;
+  /* CORRIGIDO: break-inside definido como auto para permitir corte e aproveitamento total do papel */
+  page-break-inside: auto !important;
+  break-inside: auto !important;
+}
+
+.prova-documento .questao:last-child {
+  border-bottom: none !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.prova-documento .questao p {
+  margin-bottom: 6px !important;
+  font-size: 0.95rem;
+  font-weight: 500;
+  display: block !important;
+}
+
+/* Responsividade de elementos internos da questão */
+.prova-documento .questao img {
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0 !important;
+  display: block !important;
+  border-radius: 4px;
+}
+
+.prova-documento .questao .table-responsive,
+.prova-documento .questao .formula-container {
+  margin: 8px 0 !important;
+  display: block !important;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Alternativas Alinhadas */
+.prova-documento ol[type="A"] {
+  padding-left: 1.2rem;
+  margin-top: 6px !important;
+  margin-bottom: 6px !important;
+  display: block !important;
+}
+
+.prova-documento ol[type="A"] li {
+  margin-bottom: 4px;
+  padding-left: 4px;
+  page-break-inside: avoid;
+  break-inside: avoid; /* Mantém apenas a frase da alternativa inteira */
+}
+
+/* Linhas Pautadas para Dissertativas */
+.linha-pautada {
+  border-bottom: 1px dashed #94a3b8;
+  height: 1.8em;
+  margin-bottom: 2px;
+}
+
+/* Tabela de Gabarito Acadêmica */
+.gabarito {
+  margin-top: 25px;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  clear: both;
+}
+
+.gabarito strong {
+  display: block;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 2px;
+}
+
+.gabarito table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gabarito th,
+.gabarito td {
+  border: 1px solid #000000 !important;
+  padding: 5px 2px !important;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.gabarito th {
+  background-color: #f1f5f9;
+  font-weight: bold;
+}
