@@ -7,31 +7,92 @@ MotorCompactacao.prototype.estimarOcupacao = function () {
   var prova = this.state.prova;
   var alturaUtilPorPagina = 265; // mm utilizáveis em A4 com margens de 10mm
 
-  // Altura fixa estimada para cabeçalho institucional + bloco do aluno (~50mm)
-  var alturaFixo = 50;
-  var alturaQuestoes = 0;
-
-  prova.questoes.forEach(function (q) {
-    if (q.tipo === "multipla") {
-      alturaQuestoes += this._alturaQuestaoMultipla(q, 10); // Calculado com base fixa de 10px
-    } else if (q.tipo === "dissertativa") {
-      alturaQuestoes += this._alturaQuestaoDissertativa(q, 10); // Calculado com base fixa de 10px
+  // Definição dos níveis de compactação progressiva (da máxima legibilidade à máxima economia)
+  var niveis = [
+    {
+      level: 0,
+      name: "Padrão",
+      fontScalePrint: 10.0,
+      fontScaleEditor: 11.0,
+      lineHeight: 1.35,
+      linhaPautada: 1.6,
+      imageScale: 100, // 100% da largura da coluna
+      questaoSpacing: 14, // Margem inferior em px
+      questaoPadding: 10  // Padding inferior em px
+    },
+    {
+      level: 1,
+      name: "Compactação Leve",
+      fontScalePrint: 9.5,
+      fontScaleEditor: 10.5,
+      lineHeight: 1.25,
+      linhaPautada: 1.45,
+      imageScale: 80,
+      questaoSpacing: 10,
+      questaoPadding: 6
+    },
+    {
+      level: 2,
+      name: "Compactação Média",
+      fontScalePrint: 9.0,
+      fontScaleEditor: 10.0,
+      lineHeight: 1.2,
+      linhaPautada: 1.35,
+      imageScale: 65,
+      questaoSpacing: 8,
+      questaoPadding: 4
+    },
+    {
+      level: 3,
+      name: "Compactação Máxima",
+      fontScalePrint: 8.5, // Limite mínimo confortável para leitura impressa
+      fontScaleEditor: 9.2,
+      lineHeight: 1.15,
+      linhaPautada: 1.25,
+      imageScale: 50,
+      questaoSpacing: 6,
+      questaoPadding: 2
     }
+  ];
+
+  // Executa a estimativa de altura para cada um dos níveis de compactação
+  var resultados = niveis.map(function (nivel) {
+    var altTotal = this._calcularAlturaTotal(prova, nivel);
+    var numPaginas = Math.ceil(altTotal / alturaUtilPorPagina) || 1;
+    return {
+      params: nivel,
+      alturaTotal: altTotal,
+      totalPaginas: numPaginas
+    };
   }, this);
 
-  // Como o layout é em duas colunas, a altura total das questões é dividida por 2
-  var alturaQuestoesDuasColunas = Math.ceil(alturaQuestoes / 2);
+  // Seleção inteligente do nível:
+  // Queremos gastar o menor número de páginas físicas.
+  var pMin = resultados[3].totalPaginas; // O nível 3 (máximo) dita o menor número de páginas possíveis
+  var pStandard = resultados[0].totalPaginas; // Nível padrão sem compactação
 
-  // Altura do gabarito oficial (~35mm)
-  var alturaGabarito = prova.questoes.length > 0 ? 35 : 0;
+  var indexEscolhido = 0; // Por padrão, tentamos usar o Padrão (Sem compactação)
 
-  var alturaTotalEstimada =
-    alturaFixo + alturaQuestoesDuasColunas + alturaGabarito;
+  if (pMin < pStandard) {
+    // Se a compactação realmente poupar espaço a ponto de reduzir o número de páginas,
+    // buscamos o primeiro nível (do mais leve para o mais agressivo) que atinge essa mesma quantidade de páginas reduzida.
+    for (var i = 0; i < resultados.length; i++) {
+      if (resultados[i].totalPaginas === pMin) {
+        indexEscolhido = i;
+        break;
+      }
+    }
+  } else {
+    // Se comprimir não poupar nenhuma página de papel, mantemos o tamanho original/padrão
+    indexEscolhido = 0;
+  }
 
-  var numPaginas = Math.ceil(alturaTotalEstimada / alturaUtilPorPagina) || 1;
+  var escolhido = resultados[indexEscolhido];
+
+  // Monta a distribuição de ocupação estimada por página física
   var paginas = [];
-  for (var i = 0; i < numPaginas; i++) {
-    var restante = alturaTotalEstimada - i * alturaUtilPorPagina;
+  for (var i = 0; i < escolhido.totalPaginas; i++) {
+    var restante = escolhido.alturaTotal - i * alturaUtilPorPagina;
     var ocupacao = Math.min(100, (restante / alturaUtilPorPagina) * 100);
     paginas.push({
       numero: i + 1,
@@ -40,53 +101,81 @@ MotorCompactacao.prototype.estimarOcupacao = function () {
   }
 
   return {
-    totalPaginas: numPaginas,
+    totalPaginas: escolhido.totalPaginas,
     paginas: paginas,
-    escalaFont: 10,
-    escalaLineHeight: 1.3,
-    escalaLinhaPautada: 1.6,
-    compactada: true, // Sempre ativa no modo econômico permanente de duas colunas
+    escalaFontPrint: escolhido.params.fontScalePrint,
+    escalaFontEditor: escolhido.params.fontScaleEditor,
+    escalaLineHeight: escolhido.params.lineHeight,
+    escalaLinhaPautada: escolhido.params.linhaPautada,
+    escalaImage: escolhido.params.imageScale,
+    questaoSpacing: escolhido.params.questaoSpacing,
+    questaoPadding: escolhido.params.questaoPadding,
+    levelName: escolhido.params.name,
+    levelIndex: indexEscolhido,
+    compactada: indexEscolhido > 0
   };
 };
 
-MotorCompactacao.prototype._alturaQuestaoMultipla = function (q, fontScale) {
-  var mmPorLinha = fontScale * 0.43;
-  var linhasEnunciado = Math.ceil(q.enunciado.length / 90) * mmPorLinha;
-  var alturaAlternativas = q.alternativas
-    ? q.alternativas.length * mmPorLinha
-    : 0;
-  var alturaImagem = q.imagem ? 30 : 0;
-  var alturaTabela = q.tabela
-    ? q.tabela.split("\n").length * (fontScale * 0.57) + 12
-    : 0;
-  var alturaFormula = q.formula ? 15 : 0;
-  return (
-    linhasEnunciado +
-    alturaAlternativas +
-    alturaImagem +
-    alturaTabela +
-    alturaFormula
-  );
+// Calcula a altura acumulada da prova baseado nos parâmetros de escala fornecidos
+MotorCompactacao.prototype._calcularAlturaTotal = function (prova, params) {
+  var alturaFixo = 50; // Estimativa para cabeçalho institucional + bloco de identificação do aluno
+  var alturaQuestoes = 0;
+
+  prova.questoes.forEach(function (q) {
+    alturaQuestoes += this._calcularAlturaQuestao(q, params);
+  }, this);
+
+  // Layout de duas colunas: dividimos o total acumulado das questões por 2
+  var alturaQuestoesDuasColunas = Math.ceil(alturaQuestoes / 2);
+
+  // Adiciona a altura estimada do gabarito oficial (~35mm)
+  var alturaGabarito = prova.questoes.length > 0 ? 35 : 0;
+
+  return alturaFixo + alturaQuestoesDuasColunas + alturaGabarito;
 };
 
-MotorCompactacao.prototype._alturaQuestaoDissertativa = function (
-  q,
-  fontScale,
-) {
-  var mmPorLinha = fontScale * 0.43;
-  var linhasEnunciado = Math.ceil(q.enunciado.length / 90) * mmPorLinha;
-  var alturaPauta = fontScale * 0.57;
-  var linhasResposta = (q.linhasResposta || 5) * alturaPauta;
-  var alturaImagem = q.imagem ? 30 : 0;
+// Medição aproximada de altura de cada questão física em milímetros
+MotorCompactacao.prototype._calcularAlturaQuestao = function (q, params) {
+  var fontScale = params.fontScalePrint;
+  var mmPorLinha = fontScale * 0.43 * params.lineHeight;
+
+  // Por estarmos usando duas colunas, a largura de cada linha é menor (~45 caracteres)
+  var caracteresPorLinha = 45;
+  var linhasEnunciado = Math.ceil(q.enunciado.length / caracteresPorLinha) * mmPorLinha;
+
+  var alturaExtras = 0;
+
+  if (q.tipo === "multipla") {
+    var linhasAlts = 0;
+    if (q.alternativas) {
+      q.alternativas.forEach(function (alt) {
+        linhasAlts += Math.ceil(alt.length / caracteresPorLinha);
+      });
+    }
+    alturaExtras = linhasAlts * mmPorLinha;
+  } else if (q.tipo === "dissertativa") {
+    var alturaPauta = fontScale * 0.57 * params.linhaPautada;
+    alturaExtras = (q.linhasResposta || 5) * alturaPauta;
+  }
+
+  // Reduz a altura estimada da imagem de acordo com a porcentagem da escala
+  var alturaImagem = q.imagem ? (30 * (params.imageScale / 100)) : 0;
+
   var alturaTabela = q.tabela
-    ? q.tabela.split("\n").length * (fontScale * 0.57) + 12
+    ? q.tabela.split("\n").length * (fontScale * 0.57 * params.lineHeight) + 12
     : 0;
-  var alturaFormula = q.formula ? 15 : 0;
+
+  var alturaFormula = q.formula ? (10 * params.lineHeight) : 0;
+
+  // Conversão de pixels de margem do CSS para milímetros (multiplicador de 0.264)
+  var spacingMm = params.questaoSpacing * 0.264;
+
   return (
     linhasEnunciado +
-    linhasResposta +
+    alturaExtras +
     alturaImagem +
     alturaTabela +
-    alturaFormula
+    alturaFormula +
+    spacingMm
   );
 };

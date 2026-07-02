@@ -532,108 +532,110 @@ UI.prototype.atualizarPreview = function () {
   var prova = this.state.prova;
   var cab = prova.cabecalho;
 
-  // Analisa uso estimado e recomendações ecológicas de impressão
+  // Analisa uso estimado e recomendações de escala calculadas dinamicamente
   var estimativa = App.motor.estimarOcupacao();
 
-  // Injeta estilos adaptativos e responsivos de forma isolada
-  // CORRIGIDO: Definido page-break-inside: auto e break-inside: auto nas questões para permitir cortes e fluidez ecológica total
+  // Injeta estilos adaptativos responsivos e de impressão usando as escalas do motor
   var estiloAdaptativo = `
     <style>
-      .prova-documento, .prova-documento-print-wrapper {
+      /* Ajustes para a tela do editor (Simulação) */
+      #preview .prova-documento, 
+      #preview .prova-documento-print-wrapper {
         font-family: Arial, Helvetica, sans-serif !important;
-        font-size: 11px !important; /* Fonte confortável para leitura no monitor do editor */
-        line-height: 1.35 !important;
+        font-size: ${estimativa.escalaFontEditor}px !important; 
+        line-height: ${estimativa.escalaLineHeight} !important;
       }
-      .prova-documento .questoes, .prova-documento-print-wrapper .questoes {
-        column-count: 2;
-        column-gap: 24px;
-        column-rule: 1px dashed #cbd5e1;
-        margin-top: 15px;
+      #preview .questoes {
+        column-count: 2 !important;
+        column-gap: 24px !important;
+        column-rule: 1px dashed #cbd5e1 !important;
+        margin-top: 15px !important;
       }
-      .prova-documento .questao, .prova-documento-print-wrapper .questao {
+      #preview .questao {
         display: block !important;
         width: 100% !important;
         box-sizing: border-box !important;
-        overflow: hidden !important; /* Cria um novo BFC isolando a pergunta */
-        margin-bottom: 14px !important;
-        padding-bottom: 10px !important;
-        border-bottom: 1px dashed #cbd5e1 !important; /* Divisor estrito para evitar colisões */
+        overflow: hidden !important;
+        margin-bottom: ${estimativa.questaoSpacing}px !important;
+        padding-bottom: ${estimativa.questaoPadding}px !important;
+        border-bottom: 1px dashed #cbd5e1 !important;
         page-break-inside: auto !important;
         break-inside: auto !important;
       }
-      .prova-documento .questao:last-child, .prova-documento-print-wrapper .questao:last-child {
+      #preview .questao:last-child {
         border-bottom: none !important;
         margin-bottom: 0 !important;
         padding-bottom: 0 !important;
       }
-      .prova-documento .questao p, .prova-documento-print-wrapper .questao p {
+      #preview .questao p {
         margin-bottom: 6px !important;
         display: block !important;
       }
-      .prova-documento .questao img, .prova-documento-print-wrapper .questao img,
-      .prova-documento .questao .table-responsive, .prova-documento-print-wrapper .questao .table-responsive,
-      .prova-documento .questao .formula-container, .prova-documento-print-wrapper .questao .formula-container {
+      #preview .questao img {
+        max-width: ${estimativa.escalaImage}% !important;
+        height: auto !important;
         margin: 8px 0 !important;
         display: block !important;
       }
-      .linha-pautada {
-        height: 1.6em !important;
+      #preview .questao .table-responsive, 
+      #preview .questao .formula-container {
+        margin: 8px 0 !important;
+        display: block !important;
+      }
+      #preview .linha-pautada {
+        height: ${estimativa.escalaLinhaPautada}em !important;
       }
       
-      /* Preserva apenas a linha de alternativa sem quebrar ao meio */
-      .prova-documento ol[type="A"] li, .prova-documento-print-wrapper ol[type="A"] li {
-        page-break-inside: avoid;
-        break-inside: avoid;
+      #preview ol[type="A"] li {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
       
-      /* Ajuste de duas colunas responsivo no painel do editor */
-      @media (min-width: 1200px) {
-        .prova-documento .questoes {
-          column-count: 2 !important;
-          column-gap: 24px !important;
-          column-rule: 1px dashed #cbd5e1 !important;
-        }
-      }
       @media (max-width: 1199px) {
-        .prova-documento .questoes {
+        #preview .questoes {
           column-count: 1 !important;
         }
       }
 
-      /* NA IMPRESSÃO FISICA / PDF: Sempre Arial 10px absoluto e duas colunas ativas */
+      /* AJUSTES PARA A IMPRESSÃO FÍSICA E GERAÇÃO DE PDF */
       @media print {
-        .prova-documento, .prova-documento-print-wrapper {
+        #preview .prova-documento, 
+        #preview .prova-documento-print-wrapper {
           font-family: Arial, Helvetica, sans-serif !important;
-          font-size: 10px !important; /* Sempre 10px ao imprimir */
-          line-height: 1.25 !important;
+          font-size: ${estimativa.escalaFontPrint}px !important; 
+          line-height: ${estimativa.escalaLineHeight} !important;
         }
-        .prova-documento .questoes, .prova-documento-print-wrapper .questoes {
+        #preview .questoes {
           column-count: 2 !important;
           column-gap: 20px !important;
           column-rule: 1px dashed #000000 !important;
         }
-        .prova-documento .questao, .prova-documento-print-wrapper .questao {
+        #preview .questao {
           display: block !important;
           width: 100% !important;
           box-sizing: border-box !important;
           overflow: hidden !important;
-          margin-bottom: 10px !important;
-          padding-bottom: 8px !important;
+          margin-bottom: ${estimativa.questaoSpacing}px !important;
+          padding-bottom: ${estimativa.questaoPadding}px !important;
           border-bottom: 1px dashed #000000 !important;
           page-break-inside: auto !important;
           break-inside: auto !important;
         }
-        .prova-documento .questao:last-child, .prova-documento-print-wrapper .questao:last-child {
+        #preview .questao:last-child {
           border-bottom: none !important;
           margin-bottom: 0 !important;
           padding-bottom: 0 !important;
         }
-        .prova-documento ol[type="A"] li, .prova-documento-print-wrapper ol[type="A"] li {
+        #preview .questao img {
+          max-width: ${estimativa.escalaImage}% !important;
+          height: auto !important;
+        }
+        #preview ol[type="A"] li {
           page-break-inside: avoid !important;
           break-inside: avoid !important;
         }
-        .linha-pautada {
-          height: 1.6em !important;
+        #preview .linha-pautada {
+          height: ${estimativa.escalaLinhaPautada}em !important;
         }
       }
     </style>
@@ -644,20 +646,14 @@ UI.prototype.atualizarPreview = function () {
   var optGabarito = document.getElementById("opt-preencher-gabarito");
 
   var embaralharQuestoes = optQuestoes ? optQuestoes.checked : false;
-  var embaralharAlternativas = optAlternativas
-    ? optAlternativas.checked
-    : false;
+  var embaralharAlternativas = optAlternativas ? optAlternativas.checked : false;
   var preencherGabarito = optGabarito ? optGabarito.checked : false;
 
   var questoesExibicao = JSON.parse(JSON.stringify(prova.questoes));
 
   if (embaralharAlternativas) {
     questoesExibicao.forEach(function (q) {
-      if (
-        q.tipo === "multipla" &&
-        q.alternativas &&
-        q.alternativas.length > 0
-      ) {
+      if (q.tipo === "multipla" && q.alternativas && q.alternativas.length > 0) {
         var altsMapeadas = q.alternativas.map(function (texto, idx) {
           var letraOriginal = String.fromCharCode(65 + idx);
           return {
@@ -698,15 +694,9 @@ UI.prototype.atualizarPreview = function () {
                 ${questoesExibicao
                   .map(function (q, i) {
                     if (q.tipo === "multipla") {
-                      return ComponenteQuestaoMultiplaEscolha.renderizarPreview(
-                        q,
-                        i,
-                      );
+                      return ComponenteQuestaoMultiplaEscolha.renderizarPreview(q, i);
                     } else {
-                      return ComponenteQuestaoDissertativa.renderizarPreview(
-                        q,
-                        i,
-                      );
+                      return ComponenteQuestaoDissertativa.renderizarPreview(q, i);
                     }
                   })
                   .join("")}
@@ -725,7 +715,7 @@ UI.prototype.atualizarPreview = function () {
         </div>
     `;
 
-  // Aplica estilos dinâmicos adaptativos calculados pelo motor de compactação inteligente
+  // Aplica estilos dinâmicos adaptativos calculados pelo motor
   preview.innerHTML = estiloAdaptativo + html;
 
   var estDiv = document.getElementById("estimativa-paginas");
@@ -733,14 +723,18 @@ UI.prototype.atualizarPreview = function () {
     var idealClass = "";
     var recomendacao = "";
 
-    // Exibe o status permanente da compactação e de duas colunas ativo
-    var statusCompactacao =
-      " <span class='badge bg-warning text-dark'>Layout Econômico (Duas Colunas e Fonte 10 Ativos)</span>";
+    // Exibe o status da compactação baseando-se no nível selecionado
+    var statusCompactacao = "";
+    if (estimativa.compactada) {
+      statusCompactacao = ` <span class='badge bg-warning text-dark'>Modo Econômico Ativo (${estimativa.levelName}: Fonte ${estimativa.escalaFontPrint}px)</span>`;
+    } else {
+      statusCompactacao = " <span class='badge bg-success text-white'>Layout Padrão (Sem Compactação)</span>";
+    }
 
     if (estimativa.totalPaginas <= 2) {
       idealClass = "alert-success";
       recomendacao =
-        "<strong>Preferenciais (Ideal):</strong> Cabe perfeitamente em 1 folha frente e verso." +
+        "<strong>Recomendação Ecológica:</strong> Cabe perfeitamente em 1 folha frente e verso." +
         statusCompactacao;
     } else if (estimativa.totalPaginas <= 4) {
       idealClass = "alert-warning";
@@ -750,7 +744,7 @@ UI.prototype.atualizarPreview = function () {
     } else {
       idealClass = "alert-danger";
       recomendacao =
-        "<strong>Evitar (Alto consumo):</strong> Recomenda-se reduzir enunciados ou remover questões dissertativas para evitar o uso de mais de 2 folhas." +
+        "<strong>Evitar (Alto consumo):</strong> Recomenda-se reduzir enunciados ou remover algumas questões dissertativas para não exceder 2 folhas." +
         statusCompactacao;
     }
 
@@ -762,9 +756,7 @@ UI.prototype.atualizarPreview = function () {
             <small class="d-block mb-2 text-muted">
                 ${estimativa.paginas
                   .map(function (p) {
-                    return (
-                      "Pág " + p.numero + ": " + p.ocupacaoPercentual + "%"
-                    );
+                    return "Pág " + p.numero + ": " + p.ocupacaoPercentual + "%";
                   })
                   .join(" | ")}
             </small>
