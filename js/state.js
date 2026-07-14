@@ -19,6 +19,11 @@ var State = function () {
       instrucoes:
         "Verifique se sua prova contém todas as questões descritas.\nPreencha o cartão de respostas de forma legível e sem rasuras.\nUtilize apenas caneta esferográfica azul ou preta.",
     },
+    layout: {
+      orientacao: "portrait", // "portrait" | "landscape"
+      tamanhoFonte: "normal", // "normal" | "pequena" | "ultra"
+      margem: "compacta", // "normal" (12mm) | "compacta" (8mm) | "ultra" (5mm)
+    },
     questoes: [],
     aluno: { nome: "" },
     gabarito: [],

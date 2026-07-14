@@ -8,6 +8,12 @@ UI.prototype.renderizarEditor = function () {
   var app = document.getElementById("app");
   if (!app) return;
 
+  var layout = this.state.prova.layout || {
+    orientacao: "portrait",
+    tamanhoFonte: "normal",
+    margem: "compacta",
+  };
+
   app.innerHTML = `
         <div class="row">
             <div class="col-md-6 border-end p-4">
@@ -15,18 +21,43 @@ UI.prototype.renderizarEditor = function () {
                 ${ComponenteCabecalho.renderizarFormulario(this.state.prova.cabecalho)}
                 <hr>
                 
-                <!-- Painel de Configurações de Versão de Prova (Ecológica e Acadêmica) -->
+                <!-- Painel de Configurações de Versão de Prova e Layout -->
                 <div class="card mb-3 p-3 border-secondary-subtle shadow-sm bg-white">
-                    <h5 class="card-title font-weight-bold" style="font-size: 1.05rem;">Configurações de Versão</h5>
+                    <h5 class="card-title font-weight-bold" style="font-size: 1.05rem;">Configurações de Versão e Layout</h5>
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" id="opt-embaralhar-questoes">
                         <label class="form-check-label" for="opt-embaralhar-questoes">Embaralhar Questões</label>
                     </div>
-                    <div class="form-check form-switch mb-2">
+                    <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" id="opt-embaralhar-alternativas">
                         <label class="form-check-label" for="opt-embaralhar-alternativas">Embaralhar Alternativas</label>
                     </div>
-
+                    
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-1">Orientação da Folha</label>
+                            <select class="form-select form-select-sm" id="layout-orientacao">
+                                <option value="portrait" ${layout.orientacao === "portrait" ? "selected" : ""}>Retrato (Vertical)</option>
+                                <option value="landscape" ${layout.orientacao === "landscape" ? "selected" : ""}>Paisagem (3 Colunas)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-1">Tamanho da Fonte</label>
+                            <select class="form-select form-select-sm" id="layout-fonte">
+                                <option value="normal" ${layout.tamanhoFonte === "normal" ? "selected" : ""}>Padrão (10-11pt)</option>
+                                <option value="pequena" ${layout.tamanhoFonte === "pequena" ? "selected" : ""}>Pequena (9-10pt)</option>
+                                <option value="ultra" ${layout.tamanhoFonte === "ultra" ? "selected" : ""}>Minúscula (8-9pt)</option>
+                            </select>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-1">Margens de Impressão</label>
+                            <select class="form-select form-select-sm" id="layout-margem">
+                                <option value="normal" ${layout.margem === "normal" ? "selected" : ""}>Padrão (12mm)</option>
+                                <option value="compacta" ${layout.margem === "compacta" ? "selected" : ""}>Compacta (8mm) - Econômica</option>
+                                <option value="ultra" ${layout.margem === "ultra" ? "selected" : ""}>Ultra Estreita (5mm) - Máxima Ocupação</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
                 
                 <hr>
@@ -66,6 +97,7 @@ UI.prototype.renderizarEditor = function () {
     });
   }
 
+  // Escuta de mudanças nos seletores de layout e comportamento de embaralhar
   var optQuestoes = document.getElementById("opt-embaralhar-questoes");
   if (optQuestoes) {
     optQuestoes.addEventListener("change", this.atualizarPreview.bind(this));
@@ -79,9 +111,28 @@ UI.prototype.renderizarEditor = function () {
     );
   }
 
-  var optGabarito = document.getElementById("opt-preencher-gabarito");
-  if (optGabarito) {
-    optGabarito.addEventListener("change", this.atualizarPreview.bind(this));
+  var selOrientacao = document.getElementById("layout-orientacao");
+  if (selOrientacao) {
+    selOrientacao.addEventListener("change", function () {
+      self.state.prova.layout.orientacao = this.value;
+      self.state.notificar();
+    });
+  }
+
+  var selFonte = document.getElementById("layout-fonte");
+  if (selFonte) {
+    selFonte.addEventListener("change", function () {
+      self.state.prova.layout.tamanhoFonte = this.value;
+      self.state.notificar();
+    });
+  }
+
+  var selMargem = document.getElementById("layout-margem");
+  if (selMargem) {
+    selMargem.addEventListener("change", function () {
+      self.state.prova.layout.margem = this.value;
+      self.state.notificar();
+    });
   }
 
   var btnSalvarCabecalho = document.getElementById("btn-salvar-cabecalho");
@@ -140,6 +191,7 @@ UI.prototype.imprimirProvas = function () {
   }
 
   var preview = document.getElementById("preview");
+  var estiloAdaptativo = this.obterEstiloAdaptativoHtml();
 
   var printHTML = "";
   var gabaritosHTML = `
@@ -192,7 +244,6 @@ UI.prototype.imprimirProvas = function () {
 
     var breakStyle = "page-break-after: always; break-after: page;";
 
-    // CORRIGIDO: Adicionada a classe 'prova-documento' ao lado da classe print-wrapper para ativar os seletores de duas colunas do CSS
     printHTML += `
       <div class="prova-documento-print-wrapper prova-documento" style="position: relative; ${breakStyle} margin-bottom: 40px;">
           <!-- Badge identificador discreto de versão centralizado horizontalmente no topo da folha -->
@@ -245,7 +296,8 @@ UI.prototype.imprimirProvas = function () {
     printHTML += gabaritosHTML;
   }
 
-  preview.innerHTML = printHTML;
+  // Previne a perda dos estilos dinâmicos de impressão injetando as regras junto ao HTML reescrito
+  preview.innerHTML = estiloAdaptativo + printHTML;
 
   setTimeout(function () {
     window.print();
@@ -526,31 +578,45 @@ UI.prototype.validarTipoSelecionado = function (tipo) {
   }
 };
 
-UI.prototype.atualizarPreview = function () {
-  var preview = document.getElementById("preview");
-  if (!preview) return;
+// Gera as regras CSS parametrizadas em tempo de execução
+UI.prototype.obterEstiloAdaptativoHtml = function () {
   var prova = this.state.prova;
-  var cab = prova.cabecalho;
-
-  // Analisa uso estimado e recomendações de escala calculadas dinamicamente
   var estimativa = App.motor.estimarOcupacao();
+  var layout = prova.layout || {
+    orientacao: "portrait",
+    tamanhoFonte: "normal",
+    margem: "compacta",
+  };
 
-  // Injeta estilos adaptativos responsivos e de impressão usando as escalas do motor
-  var estiloAdaptativo = `
+  var folhaLargura = layout.orientacao === "landscape" ? "297mm" : "210mm";
+  var folhaAltura = layout.orientacao === "landscape" ? "210mm" : "297mm";
+
+  return `
     <style>
-      /* Ajustes para a tela do editor (Simulação) */
+      /* Ajustes para a folha simulada na tela do editor */
+      #preview.prova-preview {
+        padding: ${estimativa.margemValue}mm !important;
+        width: 100% !important;
+        max-width: ${folhaLargura} !important;
+        min-height: ${folhaAltura} !important;
+        box-sizing: border-box !important;
+        transition: all 0.2s ease-in-out;
+      }
+      
       #preview .prova-documento, 
       #preview .prova-documento-print-wrapper {
         font-family: Arial, Helvetica, sans-serif !important;
         font-size: ${estimativa.escalaFontEditor}px !important; 
         line-height: ${estimativa.escalaLineHeight} !important;
       }
+      
       #preview .questoes {
-        column-count: 2 !important;
-        column-gap: 24px !important;
+        column-count: ${estimativa.colunas} !important;
+        column-gap: 20px !important;
         column-rule: 1px dashed #cbd5e1 !important;
         margin-top: 15px !important;
       }
+      
       #preview .questao {
         display: block !important;
         width: 100% !important;
@@ -562,26 +628,31 @@ UI.prototype.atualizarPreview = function () {
         page-break-inside: auto !important;
         break-inside: auto !important;
       }
+      
       #preview .questao:last-child {
         border-bottom: none !important;
         margin-bottom: 0 !important;
         padding-bottom: 0 !important;
       }
+      
       #preview .questao p {
         margin-bottom: 6px !important;
         display: block !important;
       }
+      
       #preview .questao img {
         max-width: ${estimativa.escalaImage}% !important;
         height: auto !important;
         margin: 8px 0 !important;
         display: block !important;
       }
+      
       #preview .questao .table-responsive, 
       #preview .questao .formula-container {
         margin: 8px 0 !important;
         display: block !important;
       }
+      
       #preview .linha-pautada {
         height: ${estimativa.escalaLinhaPautada}em !important;
       }
@@ -597,19 +668,33 @@ UI.prototype.atualizarPreview = function () {
         }
       }
 
-      /* AJUSTES PARA A IMPRESSÃO FÍSICA E GERAÇÃO DE PDF */
+      /* AJUSTES CIRÚRGICOS PARA IMPRESSÃO FÍSICA E PDF */
       @media print {
+        @page {
+          size: A4 ${layout.orientacao} !important;
+          margin: ${estimativa.margemValue}mm !important;
+        }
+        
+        #preview, .prova-documento-print-wrapper {
+          width: 100% !important;
+          max-width: 100% !important;
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+        
         #preview .prova-documento, 
         #preview .prova-documento-print-wrapper {
           font-family: Arial, Helvetica, sans-serif !important;
           font-size: ${estimativa.escalaFontPrint}px !important; 
           line-height: ${estimativa.escalaLineHeight} !important;
         }
+        
         #preview .questoes {
-          column-count: 2 !important;
+          column-count: ${estimativa.colunas} !important;
           column-gap: 20px !important;
           column-rule: 1px dashed #000000 !important;
         }
+        
         #preview .questao {
           display: block !important;
           width: 100% !important;
@@ -621,39 +706,60 @@ UI.prototype.atualizarPreview = function () {
           page-break-inside: auto !important;
           break-inside: auto !important;
         }
+        
         #preview .questao:last-child {
           border-bottom: none !important;
           margin-bottom: 0 !important;
           padding-bottom: 0 !important;
         }
+        
         #preview .questao img {
           max-width: ${estimativa.escalaImage}% !important;
           height: auto !important;
         }
+        
         #preview ol[type="A"] li {
           page-break-inside: avoid !important;
           break-inside: avoid !important;
         }
+        
         #preview .linha-pautada {
           height: ${estimativa.escalaLinhaPautada}em !important;
         }
       }
     </style>
   `;
+};
+
+UI.prototype.atualizarPreview = function () {
+  var preview = document.getElementById("preview");
+  if (!preview) return;
+  var prova = this.state.prova;
+  var cab = prova.cabecalho;
+
+  // Analisa uso estimado e escala calculada dinamicamente
+  var estimativa = App.motor.estimarOcupacao();
+
+  // Injeta estilos adaptativos responsivos e de impressão usando as escalas do motor
+  var estiloAdaptativo = this.obterEstiloAdaptativoHtml();
 
   var optQuestoes = document.getElementById("opt-embaralhar-questoes");
   var optAlternativas = document.getElementById("opt-embaralhar-alternativas");
-  var optGabarito = document.getElementById("opt-preencher-gabarito");
 
   var embaralharQuestoes = optQuestoes ? optQuestoes.checked : false;
-  var embaralharAlternativas = optAlternativas ? optAlternativas.checked : false;
-  var preencherGabarito = optGabarito ? optGabarito.checked : false;
+  var embaralharAlternativas = optAlternativas
+    ? optAlternativas.checked
+    : false;
 
   var questoesExibicao = JSON.parse(JSON.stringify(prova.questoes));
 
   if (embaralharAlternativas) {
     questoesExibicao.forEach(function (q) {
-      if (q.tipo === "multipla" && q.alternativas && q.alternativas.length > 0) {
+      if (
+        q.tipo === "multipla" &&
+        q.alternativas &&
+        q.alternativas.length > 0
+      ) {
         var altsMapeadas = q.alternativas.map(function (texto, idx) {
           var letraOriginal = String.fromCharCode(65 + idx);
           return {
@@ -694,9 +800,15 @@ UI.prototype.atualizarPreview = function () {
                 ${questoesExibicao
                   .map(function (q, i) {
                     if (q.tipo === "multipla") {
-                      return ComponenteQuestaoMultiplaEscolha.renderizarPreview(q, i);
+                      return ComponenteQuestaoMultiplaEscolha.renderizarPreview(
+                        q,
+                        i,
+                      );
                     } else {
-                      return ComponenteQuestaoDissertativa.renderizarPreview(q, i);
+                      return ComponenteQuestaoDissertativa.renderizarPreview(
+                        q,
+                        i,
+                      );
                     }
                   })
                   .join("")}
@@ -707,7 +819,7 @@ UI.prototype.atualizarPreview = function () {
                 ? ComponentesGabarito.gerarGabarito(
                     questoesExibicao.length,
                     questoesExibicao,
-                    preencherGabarito,
+                    false, // Pré-visualização sem preenchimento gabarito oficial para o aluno
                   )
                 : ""
             }
@@ -728,7 +840,8 @@ UI.prototype.atualizarPreview = function () {
     if (estimativa.compactada) {
       statusCompactacao = ` <span class='badge bg-warning text-dark'>Modo Econômico Ativo (${estimativa.levelName}: Fonte ${estimativa.escalaFontPrint}px)</span>`;
     } else {
-      statusCompactacao = " <span class='badge bg-success text-white'>Layout Padrão (Sem Compactação)</span>";
+      statusCompactacao =
+        " <span class='badge bg-success text-white'>Layout Padrão (Sem Compactação)</span>";
     }
 
     if (estimativa.totalPaginas <= 2) {
@@ -756,7 +869,9 @@ UI.prototype.atualizarPreview = function () {
             <small class="d-block mb-2 text-muted">
                 ${estimativa.paginas
                   .map(function (p) {
-                    return "Pág " + p.numero + ": " + p.ocupacaoPercentual + "%";
+                    return (
+                      "Pág " + p.numero + ": " + p.ocupacaoPercentual + "%"
+                    );
                   })
                   .join(" | ")}
             </small>

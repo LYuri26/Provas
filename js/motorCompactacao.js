@@ -1,81 +1,104 @@
-// motorCompactacao.js – Estimativa de ocupação de páginas com escala adaptativa e duas colunas
+// motorCompactacao.js – Estimativa de ocupação de páginas com escala adaptativa e colunas dinâmicas
 var MotorCompactacao = function (state) {
   this.state = state;
 };
 
 MotorCompactacao.prototype.estimarOcupacao = function () {
   var prova = this.state.prova;
-  var alturaUtilPorPagina = 265; // mm utilizáveis em A4 com margens de 10mm
+  var layout = prova.layout || {
+    orientacao: "portrait",
+    tamanhoFonte: "normal",
+    margem: "compacta",
+  };
 
-  // Definição dos níveis de compactação progressiva (da máxima legibilidade à máxima economia)
+  // Definição dos valores físicos das margens em milímetros (mm)
+  var marginValue = 8; // Padrão 'compacta'
+  if (layout.margem === "normal") {
+    marginValue = 12;
+  } else if (layout.margem === "ultra") {
+    marginValue = 5;
+  }
+
+  // Dimensões do papel A4 (297mm x 210mm) de acordo com a orientação
+  var alturaTotalPapel = layout.orientacao === "landscape" ? 210 : 297;
+  var alturaUtilPorPagina = alturaTotalPapel - marginValue * 2;
+
+  // Definição dinâmica do número de colunas do layout
+  var colunas = layout.orientacao === "landscape" ? 3 : 2;
+
+  // Ajuste do deslocamento (shift) de escala com base na preferência do usuário
+  var fontShift = 0;
+  if (layout.tamanhoFonte === "pequena") {
+    fontShift = -1.0; // Reduz 1pt da base
+  } else if (layout.tamanhoFonte === "ultra") {
+    fontShift = -2.0; // Reduz 2pt da base (máxima economia)
+  }
+
+  // Níveis de compactação progressiva (aplicados a partir da base escolhida)
   var niveis = [
     {
       level: 0,
       name: "Padrão",
-      fontScalePrint: 10.0,
-      fontScaleEditor: 11.0,
-      lineHeight: 1.35,
-      linhaPautada: 1.6,
-      imageScale: 100, // 100% da largura da coluna
-      questaoSpacing: 14, // Margem inferior em px
-      questaoPadding: 10  // Padding inferior em px
+      fontScalePrint: Math.max(5.5, 10.0 + fontShift),
+      fontScaleEditor: Math.max(6.5, 11.0 + fontShift),
+      lineHeight: 1.3,
+      linhaPautada: 1.5,
+      imageScale: 100,
+      questaoSpacing: 12,
+      questaoPadding: 8,
     },
     {
       level: 1,
       name: "Compactação Leve",
-      fontScalePrint: 9.5,
-      fontScaleEditor: 10.5,
+      fontScalePrint: Math.max(5.5, 9.5 + fontShift),
+      fontScaleEditor: Math.max(6.5, 10.5 + fontShift),
       lineHeight: 1.25,
-      linhaPautada: 1.45,
+      linhaPautada: 1.4,
       imageScale: 80,
-      questaoSpacing: 10,
-      questaoPadding: 6
+      questaoSpacing: 9,
+      questaoPadding: 5,
     },
     {
       level: 2,
       name: "Compactação Média",
-      fontScalePrint: 9.0,
-      fontScaleEditor: 10.0,
-      lineHeight: 1.2,
-      linhaPautada: 1.35,
+      fontScalePrint: Math.max(5.0, 9.0 + fontShift),
+      fontScaleEditor: Math.max(6.0, 10.0 + fontShift),
+      lineHeight: 1.18,
+      linhaPautada: 1.3,
       imageScale: 65,
-      questaoSpacing: 8,
-      questaoPadding: 4
+      questaoSpacing: 7,
+      questaoPadding: 3,
     },
     {
       level: 3,
       name: "Compactação Máxima",
-      fontScalePrint: 8.5, // Limite mínimo confortável para leitura impressa
-      fontScaleEditor: 9.2,
-      lineHeight: 1.15,
-      linhaPautada: 1.25,
+      fontScalePrint: Math.max(4.5, 8.5 + fontShift), // Limite inferior de segurança para leitura impressa
+      fontScaleEditor: Math.max(5.5, 9.2 + fontShift),
+      lineHeight: 1.12,
+      linhaPautada: 1.2,
       imageScale: 50,
-      questaoSpacing: 6,
-      questaoPadding: 2
-    }
+      questaoSpacing: 5,
+      questaoPadding: 1,
+    },
   ];
 
   // Executa a estimativa de altura para cada um dos níveis de compactação
   var resultados = niveis.map(function (nivel) {
-    var altTotal = this._calcularAlturaTotal(prova, nivel);
+    var altTotal = this._calcularAlturaTotal(prova, nivel, colunas);
     var numPaginas = Math.ceil(altTotal / alturaUtilPorPagina) || 1;
     return {
       params: nivel,
       alturaTotal: altTotal,
-      totalPaginas: numPaginas
+      totalPaginas: numPaginas,
     };
   }, this);
 
-  // Seleção inteligente do nível:
-  // Queremos gastar o menor número de páginas físicas.
-  var pMin = resultados[3].totalPaginas; // O nível 3 (máximo) dita o menor número de páginas possíveis
-  var pStandard = resultados[0].totalPaginas; // Nível padrão sem compactação
-
-  var indexEscolhido = 0; // Por padrão, tentamos usar o Padrão (Sem compactação)
+  // Seleção inteligente do nível baseado na menor quantidade de páginas físicas geradas
+  var pMin = resultados[3].totalPaginas;
+  var pStandard = resultados[0].totalPaginas;
+  var indexEscolhido = 0;
 
   if (pMin < pStandard) {
-    // Se a compactação realmente poupar espaço a ponto de reduzir o número de páginas,
-    // buscamos o primeiro nível (do mais leve para o mais agressivo) que atinge essa mesma quantidade de páginas reduzida.
     for (var i = 0; i < resultados.length; i++) {
       if (resultados[i].totalPaginas === pMin) {
         indexEscolhido = i;
@@ -83,7 +106,6 @@ MotorCompactacao.prototype.estimarOcupacao = function () {
       }
     }
   } else {
-    // Se comprimir não poupar nenhuma página de papel, mantemos o tamanho original/padrão
     indexEscolhido = 0;
   }
 
@@ -112,36 +134,47 @@ MotorCompactacao.prototype.estimarOcupacao = function () {
     questaoPadding: escolhido.params.questaoPadding,
     levelName: escolhido.params.name,
     levelIndex: indexEscolhido,
-    compactada: indexEscolhido > 0
+    compactada: indexEscolhido > 0,
+    colunas: colunas,
+    margemValue: marginValue,
   };
 };
 
 // Calcula a altura acumulada da prova baseado nos parâmetros de escala fornecidos
-MotorCompactacao.prototype._calcularAlturaTotal = function (prova, params) {
-  var alturaFixo = 50; // Estimativa para cabeçalho institucional + bloco de identificação do aluno
+MotorCompactacao.prototype._calcularAlturaTotal = function (
+  prova,
+  params,
+  colunas,
+) {
+  var alturaFixo = 45; // Estimativa reduzida para cabeçalho institucional + bloco de identificação
   var alturaQuestoes = 0;
 
   prova.questoes.forEach(function (q) {
-    alturaQuestoes += this._calcularAlturaQuestao(q, params);
+    alturaQuestoes += this._calcularAlturaQuestao(q, params, colunas);
   }, this);
 
-  // Layout de duas colunas: dividimos o total acumulado das questões por 2
-  var alturaQuestoesDuasColunas = Math.ceil(alturaQuestoes / 2);
+  // Distribuição equilibrada em colunas (2 para retrato, 3 para paisagem)
+  var alturaQuestoesColunas = Math.ceil(alturaQuestoes / colunas);
 
-  // Adiciona a altura estimada do gabarito oficial (~35mm)
-  var alturaGabarito = prova.questoes.length > 0 ? 35 : 0;
+  // Adiciona a altura estimada do gabarito oficial (~30mm)
+  var alturaGabarito = prova.questoes.length > 0 ? 30 : 0;
 
-  return alturaFixo + alturaQuestoesDuasColunas + alturaGabarito;
+  return alturaFixo + alturaQuestoesColunas + alturaGabarito;
 };
 
 // Medição aproximada de altura de cada questão física em milímetros
-MotorCompactacao.prototype._calcularAlturaQuestao = function (q, params) {
+MotorCompactacao.prototype._calcularAlturaQuestao = function (
+  q,
+  params,
+  colunas,
+) {
   var fontScale = params.fontScalePrint;
   var mmPorLinha = fontScale * 0.43 * params.lineHeight;
 
-  // Por estarmos usando duas colunas, a largura de cada linha é menor (~45 caracteres)
-  var caracteresPorLinha = 45;
-  var linhasEnunciado = Math.ceil(q.enunciado.length / caracteresPorLinha) * mmPorLinha;
+  // A largura útil de cada linha é menor em layouts com mais colunas
+  var caracteresPorLinha = colunas === 3 ? 32 : 45;
+  var linhasEnunciado =
+    Math.ceil(q.enunciado.length / caracteresPorLinha) * mmPorLinha;
 
   var alturaExtras = 0;
 
@@ -159,15 +192,15 @@ MotorCompactacao.prototype._calcularAlturaQuestao = function (q, params) {
   }
 
   // Reduz a altura estimada da imagem de acordo com a porcentagem da escala
-  var alturaImagem = q.imagem ? (30 * (params.imageScale / 100)) : 0;
+  var alturaImagem = q.imagem ? 25 * (params.imageScale / 100) : 0;
 
   var alturaTabela = q.tabela
-    ? q.tabela.split("\n").length * (fontScale * 0.57 * params.lineHeight) + 12
+    ? q.tabela.split("\n").length * (fontScale * 0.57 * params.lineHeight) + 10
     : 0;
 
-  var alturaFormula = q.formula ? (10 * params.lineHeight) : 0;
+  var alturaFormula = q.formula ? 8 * params.lineHeight : 0;
 
-  // Conversão de pixels de margem do CSS para milímetros (multiplicador de 0.264)
+  // Conversão de pixels de margem do CSS para milímetros
   var spacingMm = params.questaoSpacing * 0.264;
 
   return (

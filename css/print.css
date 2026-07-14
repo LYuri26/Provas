@@ -1,7 +1,7 @@
 /* print.css – Impressão profissional e economia de papel */
 
 @media print {
-  /* Oculta o restante do sistema na hora de imprimir */
+  /* Oculta a barra de ferramentas e painéis de controle do sistema */
   body {
     visibility: hidden !important;
     background: #ffffff !important;
@@ -9,7 +9,7 @@
     padding: 0 !important;
   }
 
-  /* Exibe estritamente a área da avaliação */
+  /* Exibe exclusivamente a área do preview com a prova */
   #preview,
   #preview * {
     visibility: visible !important;
@@ -28,44 +28,9 @@
     background: transparent !important;
   }
 
-  /* Configuração cirúrgica da folha A4 */
-  @page {
-    size: A4;
-    margin: 12mm 12mm 12mm 12mm;
-  }
-
   .prova-documento {
     font-family: Arial, Helvetica, sans-serif !important;
-    font-size: 10px !important;
-    line-height: 1.3 !important;
     color: #000000 !important;
-  }
-
-  /* Força a distribuição em duas colunas perfeitas no papel */
-  .prova-documento .questoes {
-    margin-top: 12px !important;
-    column-count: 2 !important;
-    column-gap: 24px !important;
-    column-rule: 1px dashed #000000 !important;
-  }
-
-  /* CORRIGIDO: break-inside definido como auto para que as questões quebrem de forma flexível no papel */
-  .prova-documento .questao {
-    display: block !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-    margin-bottom: 12px !important;
-    padding-bottom: 10px !important;
-    border-bottom: 1px dashed #000000 !important;
-    page-break-inside: auto !important;
-    break-inside: auto !important;
-  }
-
-  .prova-documento .questao:last-child {
-    border-bottom: none !important;
-    margin-bottom: 0 !important;
-    padding-bottom: 0 !important;
   }
 
   .prova-documento ol[type="A"] li {
@@ -73,7 +38,7 @@
     break-inside: avoid !important;
   }
 
-  /* Garante renderização fiel de cores e linhas na impressão */
+  /* Garante renderização de cores de fundo, sombras e linhas no documento impresso */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
